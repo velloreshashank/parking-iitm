@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Login / Register{% endblock %}
+
+{% block content %}
+
+
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background-color: #f8f9fa;">
+    <div style="max-width: 400px; width: 100%; padding: 20px;">
+        
+        {% if not request.args.get('register') %}
+        <div style="background-color: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border: 1px solid #ddd;">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333;">User Login</h2>
+            <form action="{{ url_for('login') }}" method="POST">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Registered Email ID:</label>
+                    <input type="email" name="email" required style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Password:</label>
+                    <input type="password" name="password" required style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <button type="submit" style="width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer;">Login</button>
+            </form>
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="{{ url_for('login', register='true') }}" style="color: #ff6b35; text-decoration: none; font-weight: bold;">Create Account?</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.args.get('register') %}
+        <div style="background-color: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border: 1px solid #ddd;">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333;">User Signup</h2>
+            <form action="{{ url_for('register') }}" method="POST">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Email ID(Username):</label>
+                    <input type="email" name="email" required style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Password:</label>
+                    <input type="password" name="password" required style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Fullname:</label>
+                    <input type="text" name="name" required style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Address:</label>
+                    <textarea name="address" required rows="3" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;"></textarea>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #555;">Pin Code:</label>
+                    <input type="text" name="pincode" required style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <button type="submit" style="width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer;">Register</button>
+            </form>
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="{{ url_for('login') }}" style="color: #ff6b35; text-decoration: none; font-weight: bold;">Login here!</a>
+            </div>
+        </div>
+        {% endif %}
+        
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div style="background-color: {% if category == 'success' %}#d4edda{% elif category == 'danger' %}#f8d7da{% else %}#d1ecf1{% endif %}; 
+                                color: {% if category == 'success' %}#155724{% elif category == 'danger' %}#721c24{% else %}#0c5460{% endif %}; 
+                                padding: 15px; margin-top: 20px; border-radius: 4px; border: 1px solid {% if category == 'success' %}#c3e6cb{% elif category == 'danger' %}#f5c6cb{% else %}#bee5eb{% endif %};">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+</div>
+{% endblock %}

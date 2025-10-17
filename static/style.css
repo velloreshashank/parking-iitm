@@ -1,0 +1,180 @@
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.auth-form {
+    background: white;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    margin: 20px;
+    border: 1px solid #e9ecef;
+}
+
+.form-title {
+    color: #333;
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #555;
+    font-size: 14px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.btn-login, .btn-register {
+    width: 100%;
+    padding: 12px;
+    background-color: #007bff;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    margin-top: 10px;
+}
+
+.btn-login:hover, .btn-register:hover {
+    background-color: #0056b3;
+}
+
+.form-link {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.form-link a {
+    color: #ff6b35;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 14px;
+    transition: color 0.3s ease;
+}
+
+.form-link a:hover {
+    color: #e55a2b;
+    text-decoration: underline;
+}
+
+.admin-note {
+    color: #6c757d;
+    font-size: 14px;
+    font-style: italic;
+    margin: 0;
+}
+.alert {
+    border-radius: 8px;
+    border: none;
+    margin-bottom: 15px;
+}
+
+.alert-success {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.alert-danger {
+    background-color: #f8d7da;
+    color: #842029;
+}
+
+.alert-info {
+    background-color: #d1ecf1;
+    color: #0c5460;
+}
+
+@media (max-width: 768px) {
+    .auth-form {
+        margin: 10px;
+        padding: 20px;
+    }
+    
+    .form-title {
+        font-size: 20px;
+    }
+}
+
+.parking-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 15px;
+}
+
+.parking-spot {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(0,0,0,0.1);
+}
+
+.parking-spot:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.chart-placeholder {
+    text-align: center;
+    padding: 20px;
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    background-color: #f8f9fa;
+}
+
+.pie-chart-placeholder, .bar-chart-placeholder {
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #e9ecef;
+    border-radius: 4px;
+    color: #6c757d;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.slot-A { background-color: #d1e7dd; color: #0f5132 !important; }
+.slot-O { background-color: #f8d7da; color: #842029 !important; }
+.slot-R { background-color: #fff3cd; color: #664d03 !important; }
+
+.slot-A .card-body, .slot-O .card-body, .slot-R .card-body {
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: var(--bs-card-border-radius);
+}
+
+.bg-success-light { background-color: #d1e7dd; }
+.bg-danger-light { background-color: #f8d7da; }
+.bg-warning-light { background-color: #fff3cd; }

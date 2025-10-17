@@ -1,0 +1,753 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% endblock %}
+
+{% block content %}
+<div style="background-color: #f8f9fa; padding: 10px; border-bottom: 1px solid #ddd;">
+    <div style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0; color: #333;">Vehicle Parking System</h2>
+        <div>
+            <span style="margin-right: 20px;">Welcome, {{ session.email }}</span>
+            <a href="{{ url_for('logout') }}" style="background-color: #dc3545; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px;">Logout</a>
+        </div>
+    </div>
+</div>
+
+<div style="background-color: #e9ecef; padding: 10px; border-bottom: 1px solid #ddd;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <a href="{{ url_for('dashboard') }}" style="margin-right: 20px; color: #333; text-decoration: none;">Home</a>
+        {% if role == 'admin' %}
+            <a href="#users-section" style="margin-right: 20px; color: #333; text-decoration: none;">Users</a>
+            <a href="#summary-section" style="margin-right: 20px; color: #333; text-decoration: none;">Summary</a>
+        {% else %}
+            <a href="#summary-section" style="margin-right: 20px; color: #333; text-decoration: none;">Summary</a>
+        {% endif %}
+        {% if role != 'admin' %}
+            <a href="#profile" style="color: #333; text-decoration: none;">Edit Profile</a>
+        {% endif %}
+    </div>
+</div>
+
+<div style="max-width: 1200px; margin: 20px auto; padding: 0 20px;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="background-color: {% if category == 'success' %}#d4edda{% elif category == 'danger' %}#f8d7da{% else %}#d1ecf1{% endif %}; 
+                            color: {% if category == 'success' %}#155724{% elif category == 'danger' %}#721c24{% else %}#0c5460{% endif %}; 
+                            padding: 10px; margin-bottom: 20px; border-radius: 4px; border: 1px solid {% if category == 'success' %}#c3e6cb{% elif category == 'danger' %}#f5c6cb{% else %}#bee5eb{% endif %};">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if role == 'admin' %}
+    <h1 style="color: #333; margin-bottom: 30px;">Admin Dashboard</h1>
+    
+    <div style="background-color: white; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 30px;">
+        <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0;">Parking Lots Overview</h3>
+            <button onclick="showAddLotModal()" style="background-color: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">+ Add Lot</button>
+        </div>
+        <div style="padding: 20px;">
+            {% for lot in lots %}
+            <div style="border: 1px solid #ddd; margin-bottom: 20px; border-radius: 4px;">
+                <div style="background-color: #f8f9fa; padding: 10px; border-bottom: 1px solid #ddd;">
+                    <h4 style="margin: 0;">{{ lot.name }} (Occupied: {{ lot.slots|selectattr('status', 'equalto', 'O')|list|length }}/{{ lot.max_spots }})</h4>
+                </div>
+                <div style="padding: 15px;">
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 15px;">
+                        {% for spot in lot.slots %}
+                        <div onclick="showSpotDetails({{ spot.id }}, '{{ spot.status }}')" 
+                             style="background-color: {% if spot.status == 'A' %}#d4edda{% elif spot.status == 'O' %}#f8d7da{% else %}#fff3cd{% endif %}; 
+                                    color: {% if spot.status == 'A' %}#155724{% elif spot.status == 'O' %}#721c24{% else %}#856404{% endif %}; 
+                                    padding: 10px; text-align: center; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                            {{ spot.slot_number }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div>
+                        <button onclick="editLot({{ lot.id }})" style="background-color: #007bff; color: white; border: none; padding: 5px 10px; border-radius: 4px; margin-right: 10px; cursor: pointer;">Edit</button>
+                        <button onclick="deleteLot({{ lot.id }})" style="background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Delete</button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p style="color: #666; text-align: center;">No parking lots have been added yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="users-section" style="background-color: white; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 30px;">
+        <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd;">
+            <h3 style="margin: 0;">Registered Users</h3>
+        </div>
+        <div style="padding: 20px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background-color: #f8f9fa;">
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ID</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">E-Mail</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Full Name</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Address</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Pin Code</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ user.id }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ user.email }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ user.name }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ user.address or 'N/A' }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ user.pincode or 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="summary-section" style="background-color: white; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 30px;">
+        <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd;">
+            <h3 style="margin: 0;">Summary (Admin)</h3>
+        </div>
+        <div style="padding: 20px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Total Revenue</h4>
+                    <div style="font-size: 24px; font-weight: bold;">₹{{ "%.2f"|format(admin_stats.total_revenue) }}</div>
+                </div>
+                <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Total Spots</h4>
+                    <div style="font-size: 24px; font-weight: bold;">{{ admin_stats.total_spots }}</div>
+                </div>
+                <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Occupancy Rate</h4>
+                    <div style="font-size: 24px; font-weight: bold;">{{ admin_stats.occupancy_rate }}%</div>
+                </div>
+                <div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Total Users</h4>
+                    <div style="font-size: 24px; font-weight: bold;">{{ admin_stats.total_users }}</div>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div style="border: 1px solid #ddd; padding: 20px; border-radius: 8px; background-color: #f8f9fa; height: 350px; overflow: hidden;">
+                    <h4 style="margin: 0 0 15px 0; text-align: center; color: #333;">Revenue by Parking Lot</h4>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="adminRevenueChart" style="width: 100%; height: 100%;"></canvas>
+                    </div>
+                </div>
+                <div style="border: 1px solid #ddd; padding: 20px; border-radius: 8px; background-color: #f8f9fa; height: 350px; overflow: hidden;">
+                    <h4 style="margin: 0 0 15px 0; text-align: center; color: #333;">Occupancy Status by Lot</h4>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="adminOccupancyChart" style="width: 100%; height: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <h1 style="color: #333; margin-bottom: 30px;">User Dashboard</h1>
+    
+    <div style="background-color: white; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 30px;">
+        <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd;">
+            <h3 style="margin: 0;">Recent parking history</h3>
+        </div>
+        <div style="padding: 20px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background-color: #f8f9fa;">
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ID</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Location</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Vehicle No.</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Timestamp</th>
+                        <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in user_bookings %}
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ booking.id }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ booking.slot.parking_lot.name }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ booking.vehicle_number or 'N/A' }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">{{ booking.reservation_timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">
+                            {% if booking.status == 'reserved' %}
+                                <button onclick="parkVehicle({{ booking.id }})" style="background-color: #28a745; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Park</button>
+                            {% elif booking.status == 'active' %}
+                                <button onclick="releaseVehicle({{ booking.id }})" style="background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Release</button>
+                            {% else %}
+                                <span style="background-color: #6c757d; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px;">Completed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" style="padding: 20px; text-align: center; color: #666;">No parking history found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <div style="background-color: white; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 30px;">
+        <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd;">
+            <h3 style="margin: 0;">Search parking @location/pin code</h3>
+        </div>
+        <div style="padding: 20px;">
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <input type="text" placeholder="e.g., Dadar Road" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <button style="background-color: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Search</button>
+            </div>
+            
+            <div>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #f8f9fa;">
+                            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ID</th>
+                            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Address</th>
+                            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Availability</th>
+                            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Action</th>
+                            <th style="padding: 10px; text-align: left; border:1px solid #ddd;">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lot in lots %}
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #ddd;">{{ lot.id }}</td>
+                            <td style="padding: 10px; border: 1px solid #ddd;">{{ lot.address }}</td>
+                            <td style="padding: 10px; border: 1px solid #ddd;">{{ lot.slots|selectattr('status', 'equalto', 'A')|list|length }}/{{ lot.max_spots }}</td>
+                            <td style="padding: 10px; border: 1px solid #ddd;">
+                                <button onclick="bookSpot({{ lot.id }})" style="background-color: #007bff; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Book</button>
+                            </td>
+                            <td style="padding: 10px;border:1px solid #ddd;">
+                                <button onclick="db.session.delete(user)">Delete</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="summary-section" style="background-color: white; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 30px;">
+        <div style="background-color: #f8f9fa; padding: 15px; border-bottom: 1px solid #ddd;">
+            <h3 style="margin: 0;">Summary (User)</h3>
+        </div>
+        <div style="padding: 20px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Total Bookings</h4>
+                    <div style="font-size: 24px; font-weight: bold;">{{ user_stats.total_bookings }}</div>
+                </div>
+                <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Completed Bookings</h4>
+                    <div style="font-size: 24px; font-weight: bold;">{{ user_stats.completed_bookings }}</div>
+                </div>
+                <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Total Spent</h4>
+                    <div style="font-size: 24px; font-weight: bold;">₹{{ "%.2f"|format(user_stats.total_spent) }}</div>
+                </div>
+                <div style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Favorite Lot</h4>
+                    <div style="font-size: 24px; font-weight: bold;">{{ user_stats.favorite_lot }}</div>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div style="border: 1px solid #ddd; padding: 20px; border-radius: 8px; background-color: #f8f9fa; height: 350px; overflow: hidden;">
+                    <h4 style="margin: 0 0 15px 0; text-align: center; color: #333;">Parking Usage by Lot</h4>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="userUsageChart" style="width: 100%; height: 100%;"></canvas>
+                    </div>
+                </div>
+                <div style="border: 1px solid #ddd; padding: 20px; border-radius: 8px; background-color: #f8f9fa; height: 350px; overflow: hidden;">
+                    <h4 style="margin: 0 0 15px 0; text-align: center; color: #333;">Booking Status</h4>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="userStatusChart" style="width: 100%; height: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+</div>
+
+<div id="addLotModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 30px; border-radius: 8px; min-width: 400px;">
+        <h3 style="margin-top: 0;">New Parking Lot</h3>
+        <form action="{{ url_for('add_lot') }}" method="POST">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Prime Location Name</label>
+                <input type="text" name="name" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Address</label>
+                <textarea name="address" required rows="3" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Pin code</label>
+                <input type="text" name="pincode" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Price (per hour)</label>
+                <input type="number" name="price" step="0.01" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px;">Maximum spots</label>
+                <input type="number" name="max_spots" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="text-align: right;">
+                <button type="button" onclick="hideAddLotModal()" style="background-color: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin-right: 10px; cursor: pointer;">Cancel</button>
+                <button type="submit" style="background-color: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Add</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="editLotModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 30px; border-radius: 8px; min-width: 400px;">
+        <h3 style="margin-top: 0;">Edit Parking Lot</h3>
+        <form id="editLotForm" method="POST">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Prime Location Name</label>
+                <input type="text" name="name" id="editName" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Address</label>
+                <textarea name="address" id="editAddress" required rows="3" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Pin code</label>
+                <input type="text" name="pincode" id="editPincode" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Price (per hour)</label>
+                <input type="number" name="price" id="editPrice" step="0.01" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px;">Maximum spots</label>
+                <input type="number" name="max_spots" id="editMaxSpots" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div style="text-align: right;">
+                <button type="button" onclick="hideEditLotModal()" style="background-color: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin-right: 10px; cursor: pointer;">Cancel</button>
+                <button type="submit" style="background-color: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="bookSpotModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 30px; border-radius: 8px; min-width: 400px;">
+        <h3 style="margin-top: 0; background: #ffe082; padding: 10px; border-radius: 6px; text-align: center;">Book the parking spot</h3>
+        <form action="{{ url_for('reserve_spot') }}" method="POST">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Spot_ID</label>
+                <input type="text" name="spot_id" id="bookSpot_SpotId" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f8f9fa;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Lot_ID</label>
+                <input type="text" name="lot_id" id="bookSpot_LotId" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f8f9fa;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">User Name</label>
+                <input type="text" id="bookSpot_UserName" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f8f9fa;">
+            </div>
+            <div style="margin-bottom: 15px; display:none;">
+                <input type="hidden" name="user_id" id="bookSpot_UserId">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Vehicle Number</label>
+                <input type="text" name="vehicle_number" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <small style="color: #666;">pre-filled data</small>
+            <div style="text-align: right; margin-top: 20px;">
+                <button type="button" onclick="hideBookSpotModal()" style="background-color: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin-right: 10px; cursor: pointer;">Cancel</button>
+                <button type="submit" style="background-color: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Reserve</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="releaseVehicleModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 30px; border-radius: 8px; min-width: 400px;">
+        <h3 style="margin-top: 0;">Release the parking spot</h3>
+        <form action="{{ url_for('release_vehicle') }}" method="POST">
+            <input type="hidden" name="booking_id" value="">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Vehicle Number</label>
+                <input type="text" name="vehicle_number" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f8f9fa;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Parking time</label>
+                <input type="text" name="parking_time" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f8f9fa;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Total cost (INR)</label>
+                <input type="text" name="total_cost" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f8f9fa;">
+            </div>
+            <small style="color: #666;">pre-filled data</small>
+            <div style="text-align: right; margin-top: 20px;">
+                <button type="button" onclick="hideReleaseVehicleModal()" style="background-color: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin-right: 10px; cursor: pointer;">Cancel</button>
+                <button type="submit" style="background-color: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Release</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div id="spotDetailsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 30px; border-radius: 8px; min-width: 400px; max-width: 90vw;">
+        <h3 style="margin-top: 0;">Spot Occupancy Details</h3>
+        <div id="spotUsersList"></div>
+        <div style="text-align: right; margin-top: 20px;">
+            <button type="button" onclick="hideSpotDetailsModal()" style="background-color: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAddLotModal() {
+    document.getElementById('addLotModal').style.display = 'block';
+}
+
+function hideAddLotModal() {
+    document.getElementById('addLotModal').style.display = 'none';
+}
+
+function showEditLotModal(lotId) {
+    fetch('/admin/lots/data/' + lotId)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('editName').value = data.name;
+            document.getElementById('editAddress').value = data.address;
+            document.getElementById('editPincode').value = data.pincode;
+            document.getElementById('editPrice').value = data.price;
+            document.getElementById('editMaxSpots').value = data.max_spots;
+            
+            document.getElementById('editLotForm').action = '/admin/lots/edit/' + lotId;
+            
+            document.getElementById('editLotModal').style.display = 'block';
+        })
+        .catch(error => {
+            console.log('Error:', error);
+            alert('Error loading lot data');
+        });
+}
+
+function hideEditLotModal() {
+    document.getElementById('editLotModal').style.display = 'none';
+}
+
+function hideBookSpotModal() {
+    document.getElementById('bookSpotModal').style.display = 'none';
+}
+
+function hideReleaseVehicleModal() {
+    document.getElementById('releaseVehicleModal').style.display = 'none';
+}
+
+function hideSpotDetailsModal() {
+    document.getElementById('spotDetailsModal').style.display = 'none';
+}
+
+function editLot(lotId) {
+    showEditLotModal(lotId);
+}
+
+function deleteLot(lotId) {
+    if (confirm('Are you sure you want to delete this parking lot?')) {
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/admin/lots/delete/' + lotId;
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+function bookSpot(lotId) {
+    fetch(`/user/next-available-spot/${lotId}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('bookSpotModal').style.display = 'block';
+            document.getElementById('bookSpot_SpotId').value = data.spot_id || '';
+            document.getElementById('bookSpot_LotId').value = data.lot_id || '';
+            document.getElementById('bookSpot_UserName').value = data.username || '';
+            document.getElementById('bookSpot_UserId').value = data.user_id || '';
+        })
+        .catch(() => {
+            alert('No available spot found for this lot.');
+        });
+}
+
+function parkVehicle(bookingId) {
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{{ url_for("park_vehicle") }}';
+    
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'booking_id';
+    input.value = bookingId;
+    
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function releaseVehicle(bookingId) {
+    document.getElementById('releaseVehicleModal').style.display = 'block';
+    document.querySelector('#releaseVehicleModal input[name="booking_id"]').value = bookingId;
+    
+    fetch('/user/booking/' + bookingId)
+        .then(response => response.json())
+        .then(data => {
+            document.querySelector('#releaseVehicleModal input[name="vehicle_number"]').value = data.vehicle_number || 'N/A';
+            document.querySelector('#releaseVehicleModal input[name="parking_time"]').value = data.parking_time;
+            document.querySelector('#releaseVehicleModal input[name="total_cost"]').value = data.total_cost;
+        })
+        .catch(error => {
+            console.log('Error:', error);
+        });
+}
+
+function showSpotDetails(spotId, status) {
+    fetch('/admin/slot/' + spotId + '/users')
+        .then(response => response.json())
+        .then(data => {
+            if (!data.occupied) {
+                alert('This spot is available.');
+                return;
+            }
+            let html = '<table style="width:100%; border-collapse: collapse;">';
+            html += '<tr><th>User ID</th><th>Name</th><th>Email</th><th>Vehicle</th><th>Status</th><th>Parked At</th><th>Left At</th></tr>';
+            for (const user of data.users) {
+                html += `<tr><td>${user.user_id}</td><td>${user.name}</td><td>${user.email}</td><td>${user.vehicle_number || ''}</td><td>${user.status}</td><td>${user.parking_time || ''}</td><td>${user.leaving_time || ''}</td></tr>`;
+            }
+            html += '</table>';
+            document.getElementById('spotUsersList').innerHTML = html;
+            document.getElementById('spotDetailsModal').style.display = 'block';
+        })
+        .catch(error => {
+            alert('Error fetching spot details.');
+        });
+}
+window.onclick = function(event) {
+    if (event.target.id === 'addLotModal') {
+        hideAddLotModal();
+    }
+    if (event.target.id === 'editLotModal') {
+        hideEditLotModal();
+    }
+    if (event.target.id === 'bookSpotModal') {
+        hideBookSpotModal();
+    }
+    if (event.target.id === 'releaseVehicleModal') {
+        hideReleaseVehicleModal();
+    }
+    if (event.target.id === 'spotDetailsModal') {
+        hideSpotDetailsModal();
+    }
+}
+
+{% if role == 'admin' %}
+window.addEventListener('DOMContentLoaded', function() {
+    console.log('Admin dashboard charts loading...');
+    console.log('Chart.js available:', typeof Chart !== 'undefined');
+    if (!window.adminRevenueChart) window.adminRevenueChart = null;
+    if (!window.adminOccupancyChart) window.adminOccupancyChart = null;
+    const revenueCtx = document.getElementById('adminRevenueChart');
+    console.log('Revenue canvas found:', revenueCtx);
+    if (revenueCtx) {
+        if (window.adminRevenueChart && typeof window.adminRevenueChart.destroy === 'function') {
+            try {
+                window.adminRevenueChart.destroy();
+            } catch (e) {
+                console.log('Error destroying existing revenue chart:', e);
+            }
+        }
+        
+        console.log('Revenue data:', {{ revenue_data|tojson }});
+        try {
+            window.adminRevenueChart = new Chart(revenueCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: {{ revenue_data.keys()|list|tojson }},
+                    datasets: [{
+                        data: {{ revenue_data.values()|list|tojson }},
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+            console.log('Revenue chart created successfully');
+        } catch (e) {
+            console.log('Error creating revenue chart:', e);
+        }
+    }
+    
+    const occupancyCtx = document.getElementById('adminOccupancyChart');
+    console.log('Occupancy canvas found:', occupancyCtx);
+    if (occupancyCtx) {
+        if (window.adminOccupancyChart && typeof window.adminOccupancyChart.destroy === 'function') {
+            try {
+                window.adminOccupancyChart.destroy();
+            } catch (e) {
+                console.log('Error destroying existing occupancy chart:', e);
+            }
+        }
+        
+        const occupancyData = {{ occupancy_data|tojson }};
+        console.log('Occupancy data:', occupancyData);
+        try {
+            window.adminOccupancyChart = new Chart(occupancyCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(occupancyData),
+                    datasets: [
+                        {
+                            label: 'Available',
+                            data: Object.values(occupancyData).map(item => item.available),
+                            backgroundColor: '#4BC0C0'
+                        },
+                        {
+                            label: 'Occupied',
+                            data: Object.values(occupancyData).map(item => item.occupied),
+                            backgroundColor: '#FF6384'
+                        },
+                        {
+                            label: 'Reserved',
+                            data: Object.values(occupancyData).map(item => item.reserved),
+                            backgroundColor: '#FFCE56'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+            console.log('Occupancy chart created successfully');
+        } catch (e) {
+            console.log('Error creating occupancy chart:', e);
+        }
+    }
+});
+
+{% else %}
+window.addEventListener('DOMContentLoaded', function() {
+    console.log('User dashboard charts loading...');
+    console.log('Chart.js available:', typeof Chart !== 'undefined');
+    
+    if (!window.userUsageChart) window.userUsageChart = null;
+    if (!window.userStatusChart) window.userStatusChart = null;
+    
+    const usageCtx = document.getElementById('userUsageChart');
+    console.log('Usage canvas found:', usageCtx);
+    if (usageCtx) {
+        if (window.userUsageChart && typeof window.userUsageChart.destroy === 'function') {
+            try {
+                window.userUsageChart.destroy();
+            } catch (e) {
+                console.log('Error destroying existing usage chart:', e);
+            }
+        }
+        
+        console.log('User lot usage data:', {{ user_lot_usage|tojson }});
+        try {
+            window.userUsageChart = new Chart(usageCtx, {
+                type: 'bar',
+                data: {
+                    labels: {{ user_lot_usage.keys()|list|tojson }},
+                    datasets: [{
+                        label: 'Times Used',
+                        data: {{ user_lot_usage.values()|list|tojson }},
+                        backgroundColor: '#36A2EB'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+            console.log('Usage chart created successfully');
+        } catch (e) {
+            console.log('Error creating usage chart:', e);
+        }
+    }
+    const statusCtx = document.getElementById('userStatusChart');
+    console.log('Status canvas found:', statusCtx);
+    if (statusCtx) {
+        if (window.userStatusChart && typeof window.userStatusChart.destroy === 'function') {
+            try {
+                window.userStatusChart.destroy();
+            } catch (e) {
+                console.log('Error destroying existing status chart:', e);
+            }
+        }
+        
+        const statusData = {{ booking_status_data|tojson }};
+        console.log('Booking status data:', statusData);
+        try {
+            window.userStatusChart = new Chart(statusCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Completed', 'Active', 'Reserved'],
+                    datasets: [{
+                        data: [statusData.completed, statusData.active, statusData.reserved],
+                        backgroundColor: ['#4BC0C0', '#FFCE56', '#FF6384']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+            console.log('Status chart created successfully');
+        } catch (e) {
+            console.log('Error creating status chart:', e);
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
